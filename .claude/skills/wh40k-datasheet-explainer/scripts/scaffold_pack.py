@@ -13,7 +13,7 @@ Usage: uv run scaffold_pack.py parsed.json pack.json
 Identical duplicate units (e.g. Intercessor Squad A and B) are merged into one
 card with "×2 (A & B)".
 """
-import json, sys
+import json, re, sys
 
 import os
 
@@ -57,20 +57,29 @@ def card_stats(part):
     return rows
 
 
-def card_weapons(unit):
+def card_weapons(part):
+    # "×N" means N of that weapon, so drop it when every model in a lone stat
+    # row carries exactly one ("6× Companions" with 6 of a weapon).
+    size = None
+    if len(part["models"]) == 1:
+        m = re.match(r"(\d+)×", part["models"][0]["name"])
+        size = int(m[1]) if m else None
     rows = []
-    multi = len(unit["parts"]) > 1
-    for p in unit["parts"]:
-        for w in p["weapons"]:
-            name = w["name"] + (f" ×{w['count']}" if w["count"] > 1 else "")
-            if multi and p["role"] == "leader":
-                name += f" ({p['name'].split()[0]})"
-            kw = ", ".join(k.title() for k in w["keywords"])
-            if w["notes"]:
-                kw += (" · " if kw else "") + "; ".join(w["notes"])
-            rows.append([name, w["range"], w["A"], w.get("BS") or w.get("WS"),
-                         w["S"], w["AP"], w["D"], kw, "TODO good vs"])
+    for w in part["weapons"]:
+        name = w["name"] + (f" ×{w['count']}" if w["count"] > 1 and w["count"] != size else "")
+        kw = ", ".join(k.title() for k in w["keywords"])
+        if w["notes"]:
+            kw += (" · " if kw else "") + "; ".join(w["notes"])
+        rows.append([name, w["range"], w["A"], w.get("BS") or w.get("WS"),
+                     w["S"], w["AP"], w["D"], kw, "TODO good vs"])
     return rows
+
+
+def card_models(unit):
+    # One entry per datasheet in the unit. The parser doesn't record who carries
+    # what, so several stat rows stay together here; split them by hand when the
+    # sheet says (references/output-formats.md). "rules" is filled by hand too.
+    return [{"stats": card_stats(p), "weapons": card_weapons(p), "rules": []} for p in unit["parts"]]
 
 
 def signature(u):
@@ -98,8 +107,7 @@ def main():
             pts += " each"
         units.append({
             "name": name, "pts": pts, "role": "TODO one line: what it's for",
-            "stats": [r for p in u["parts"] for r in card_stats(p)],
-            "weapons": card_weapons(u),
+            "models": card_models(u),
             "abilities": [["TODO", "TODO plain-language ability"]],
             "watch": "TODO", "footer": "TODO key keywords",
             "_source": {"abilities_text": u["abilities_text"], "keywords": u["keywords"],
@@ -117,6 +125,7 @@ def main():
         "reminders": "TODO",
         "phases": "TODO",
         "units": units,
+        "battle_units": "TODO one entry per unit as fielded (output-formats.md, Attached view)",
         "_army": army,
         "_rules_text": parsed.get("rules_text", ""),
         "_warnings": parsed.get("warnings", []),

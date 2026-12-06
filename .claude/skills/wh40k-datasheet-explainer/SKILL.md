@@ -123,6 +123,11 @@ the chat summary and offer the cards and cheat sheet.
      abilities through timing, not misunderstanding, so this is the core output.
    - **Unit reference cards**.
 
+   Always fill `battle_units` too, and offer the **attached view**: a second
+   pack whose cards show each Leader, Support model and Bodyguard together, with
+   anything an attachment or Enhancement changes highlighted. See "Attached
+   view" in `references/output-formats.md`.
+
 Before delivering, spot-check any values you fixed by hand (exit-2 warnings or
 the image fallback) against the page images.
 

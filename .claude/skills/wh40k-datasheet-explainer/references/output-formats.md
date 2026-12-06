@@ -83,9 +83,12 @@ Use `--no-pdf` to skip the PDF.
     "name": "Azrael + Inner Circle Companions",
     "pts": "330 pts",
     "role": "One line: what it's for.",
-    "stats": [["Azrael", "6\"", "5", "2+", "4+", "6", "6+", "1", "other e.g. FNP"]],
-    "weapons": [["Lion's Wrath", "24\"", "2", "2+", "8", "-3", "2", "keywords", "Good vs"]],
-    "abilities": [["MOVE", "Plain-language effect"]],
+    "models": [{
+      "stats": [["Azrael", "6\"", "5", "2+", "4+", "6", "6+", "1", "other e.g. FNP"]],
+      "weapons": [["Lion's Wrath", "24\"", "2", "2+", "8", "-3", "2", "keywords", "Good vs"]],
+      "rules": [["ONCE", "Rule that belongs to this model type"]]
+    }],
+    "abilities": [["MOVE", "Rule that covers the whole unit"]],
     "watch": "The one thing most likely to be forgotten.",
     "flag": "Optional: anything uncertain the user should check.",
     "footer": "Key keywords · Leader/transport notes"
@@ -94,6 +97,21 @@ Use `--no-pdf` to skip the PDF.
 ```
 
 Card rules:
+- **Card order:** each unit lists its model types, each with its stat line,
+  weapons and model rules, then the unit rules once at the end.
+- **One `models` entry per model type**, using the sheet's Models or Options list
+  (e.g. "Sister Superior", "Battle Sister ×9"), even when two types have the same
+  loadout. A shared stat row ("Battle Sister x10") prints under each type.
+- **When the sheet doesn't say who carries what,** don't guess: keep the stat rows
+  together in one entry, keep the weapon counts, and say so in `flag`. The scaffold
+  starts every multi-row datasheet this way. Split it only if the counts settle it
+  (one Great Weapon, one Knight Master).
+- **Weapon counts:** "×N" is N of that weapon across the entry. Leave it off when
+  each model carries one.
+- **Sorting rules:** go by the sheet's wording. "This model" goes in the model's
+  `rules`; "this unit", "models in this unit" or "while leading" goes in the unit's
+  `abilities`, even on a Character's own datasheet. Single-model units often have
+  only model rules, and an empty list prints nothing.
 - Stats and weapons exactly as on the sheet (use "—" for no invulnerable save).
 - "Good vs": a short judgment from Strength, AP, Damage and keywords
   (e.g. "Hordes", "Elite infantry", "Vehicles & monsters", "Characters").
@@ -101,9 +119,58 @@ Card rules:
   ALWAYS, ONCE. One line each, effect first, condition after.
 - Army-wide rules (doctrines, Detachment rules) go on the cheat sheet, not on
   every card. Only mention them on a card where they interact with that unit.
-- Use "flag" for anything you aren't sure of; it prints as a dashed box.
+- Use "flag" for anything you aren't sure of; it prints as a red box.
+- Start a rule with its name and a colon ("Medicus: ..."). The text before the
+  colon prints in bold, so keep it to the name, not a sentence.
 - Merge identical duplicate units into one card ("×2 (A & B)").
 - Don't start list items with "•" or "-": the renderer adds bullets. For a sub-step, start with "↳ ".
+
+## Attached view (`--attached`)
+
+Use it when the player wants each unit as it's fielded, to see what a Leader,
+Support model or Enhancement changes. It replaces the unit cards with one card
+per entry in `battle_units`; the rest of the pack stays the same. Write it to
+its own file:
+
+```bash
+uv run <skill-dir>/scripts/build_cards.py 40k-output/<army-name>.json 40k-output/<army-name>-attached-reference --attached
+```
+
+```json
+"battle_units": [{
+  "name": "Celestian Insidiants A + Hospitaller",
+  "pts": "190 pts",
+  "role": "One line: what this combination is for.",
+  "members": ["Hospitaller", "Celestian Insidiants ×3"],
+  "changes": [{"row": "Insidiant ×9", "column": "M", "from": "6\"", "to": "7\"",
+               "why": "Hospitaller: Perfervid Haste"}],
+  "notes": ["Changes that aren't a number on the card: returns 1 model each Command phase"],
+  "watch": "Replaces the members' reminders.",
+  "flag": "Replaces the members' flags."
+}]
+```
+
+- List every unit on the table. A datasheet appears once per way it's fielded,
+  so ×3 with two different attachments is three entries; identical unattached
+  copies stay as one entry. Put attached units first, Leader or Support first
+  within `members`. A `units` entry missing from every card stops the render.
+- `members` are exact `units` names. `row` and `column` name a cell on the card
+  (columns as printed, e.g. `M`, `Sv`, `Other`, `A`, `Keywords`). Bad names stop
+  the render. `row` can leave off a weapon's "×N", and a weapon on several of a
+  member's model types changes on all of them. If two members share a row name,
+  add `"member"` to pick one.
+- The card keeps the same order: all members' model types (Leader or Support
+  first), then every member's unit rules together under one "Unit rules" heading.
+- **Check what the export already applied.** Some builders print modifiers into
+  each copy's profile, others don't. Compare copies of a unit and read the
+  ability: when the sheet already shows the modified value, give the unmodified
+  one as `from`. Without `from`, the card's value is used. When you can't work
+  out the old value, say so in `flag` instead of guessing.
+- Keep `units` rows free of notes such as `6" (7" if led)`. If copies of a
+  datasheet print differently, use the unattached copy's values.
+- Leave out `role`, `pts`, `watch` or `flag` to inherit them, but only on
+  single-member entries. Copies of a merged unit often need their own `watch`.
+  Multi-member entries inherit only `footer`, as a de-duplicated merge.
 
 ## Cheat sheet sections (in this order; skip empty ones)
 Before the battle · Start of each battle round · Command phase · Movement phase ·

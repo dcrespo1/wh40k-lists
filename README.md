@@ -37,7 +37,7 @@ to see what you'll get. It runs to 10 pages:
 | 1 | **Game sequence**: pre-game steps and turn order, with this army's own steps slotted in (Teleport Homer, reserves, embarking Rhinos), and **Game plan**: deployment and scoring tips for Take and Hold, built from these units |
 | 2 | **Matchups**: for each disposition your opponent might pick, the mission you play, the mission they play, and a tip for playing into them |
 | 3–4 | **Turn cheat sheet**: a "Don't forget" box, then every ability and stratagem sorted by the phase it happens in |
-| 5–10 | **Unit cards**: stats and weapons as printed on the sheet, what each weapon is good against, abilities tagged by timing, and a "Check" box for anything uncertain |
+| 5–10 | **Unit cards**: each model type with its stats, weapons (and what they're good against) and model rules, then the unit rules, tagged by timing, plus a "Check" box for anything uncertain |
 
 The other files show the steps in between:
 
@@ -94,6 +94,7 @@ Run `just` on its own to see every command. The main ones:
 | `just doctor` | Checks that everything is installed and working |
 | `just parse lists/dark-angels.pdf` | Reads a list into JSON, with the numbers prefilled |
 | `just render 40k-output/dark-angels.json` | Builds the HTML + PDF pack from a filled-in JSON |
+| `just render-attached 40k-output/dark-angels.json` | Same pack, but each Leader, Support model and Bodyguard share a card, with attachment and Enhancement changes highlighted |
 | `just check` | Smoke test: every list in `lists/` parses, and every pack renders |
 | `just package` | Zips the skill into a `.skill` file for Claude.ai |
 | `just clean` | Deletes generated files |

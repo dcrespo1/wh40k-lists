@@ -4,38 +4,75 @@
 <meta charset="utf-8">
 <title>{{ARMY_NAME}} — Reference Cards</title>
 <style>
-  /* Printable unit cards: two per Letter/A4 page. Duplicate .card per unit. */
+  /* Printable pack. One ink colour plus two accents: amber = changed by an attachment, red = check this. */
   @page { size: auto; margin: 10mm; }
   * { box-sizing: border-box; }
-  body { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 10pt; color: #111; margin: 0; }
-  .card { border: 2px solid #222; border-radius: 6px; padding: 8px 10px; margin-bottom: 8mm;
+  body { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 9.5pt; line-height: 1.3; color: #1a1a1a; margin: 0;
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .card { border: 1px solid #c8c8c8; border-radius: 4px; padding: 9px 12px; margin-bottom: 6mm;
           page-break-inside: avoid; break-inside: avoid; }
   .head { display: flex; justify-content: space-between; align-items: baseline;
-          border-bottom: 2px solid #222; padding-bottom: 4px; margin-bottom: 6px; }
-  .head h2 { margin: 0; font-size: 14pt; }
-  .role { font-style: italic; margin: 0 0 6px; }
-  table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
-  th, td { border: 1px solid #999; padding: 2px 4px; text-align: center; }
-  th { background: #e6e6e6; font-size: 8.5pt; }
+          border-bottom: 2px solid #1a1a1a; padding-bottom: 3px; margin-bottom: 5px; }
+  .head h2 { margin: 0; font-size: 13pt; }
+  .head span { color: #555; }
+  .role { color: #444; margin: 0 0 8px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border-bottom: 1px solid #e4e4e4; padding: 2px 4px; text-align: center; vertical-align: top; }
+  th { font-size: 7pt; font-weight: bold; letter-spacing: 0.03em; text-transform: uppercase; color: #666; border-bottom-color: #999; }
   td.l, th.l { text-align: left; }
-  .abil { margin: 0; padding: 0; list-style: none; }
-  .abil li { margin: 2px 0; }
-  .tag { display: inline-block; min-width: 52px; font-size: 7.5pt; font-weight: bold;
-         text-align: center; border: 1px solid #222; border-radius: 3px; margin-right: 6px; padding: 0 3px; }
-  .watch { margin-top: 6px; padding: 4px 6px; background: #f3f3f3; border-left: 3px solid #222; }
-  .flag { margin-top: 4px; padding: 4px 6px; border: 1px dashed #b00; color: #600; font-size: 9pt; }
-  td.sm { font-size: 8.5pt; }
+  td.sm { font-size: 8pt; color: #333; }
+
+  /* Model type: a shaded stat strip, then weapons. Fixed columns keep every table on a card lined up. */
+  .model { margin-bottom: 10px; }
+  table.st { table-layout: fixed; background: #eceef0; }
+  table.st th, table.st td { border-bottom: 0; }
+  table.st th { padding-bottom: 0; }
+  table.st td { font-weight: bold; padding-top: 0; }
+  table.st td.sm { font-weight: normal; }
+  table.st tr > :nth-child(1) { width: 36%; }
+  table.st tr > :nth-child(n+2) { width: 7%; }
+  table.st tr > :nth-child(9) { width: 15%; }
+  table.wp { table-layout: fixed; margin-top: 2px; }
+  table.wp tr > :nth-child(1) { width: 26%; }
+  table.wp tr > :nth-child(2) { width: 7.5%; }
+  table.wp tr > :nth-child(3) { width: 6%; }
+  table.wp tr > :nth-child(4) { width: 6.5%; }
+  table.wp tr > :nth-child(5), table.wp tr > :nth-child(6), table.wp tr > :nth-child(7) { width: 4.5%; }
+  table.wp tr > :nth-child(8) { width: 24%; }
+  table.wp tr > :nth-child(9) { width: 16.5%; }
+  td.chg { font-weight: bold; background: #ffe6a0; }
+
+  /* Rules: the timing tag sits in its own column so the text lines up. Dark = act on it; outlined = passive. */
+  .card ul.abil { margin: 0; padding: 0; list-style: none; }
+  .card ul.abil li { position: relative; margin: 3px 0; padding-left: 54px; font-size: 9.5pt; }
+  .tag { position: absolute; left: 0; top: 1px; width: 46px; font-size: 6.5pt; font-weight: bold; line-height: 1.5;
+         text-align: center; border: 1px solid #333; border-radius: 2px; background: #333; color: #fff; }
+  .tag.passive { background: none; color: #555; border-color: #aaa; }
+
+  .card h3 { margin: 8px 0 3px; font-size: 10pt; border-bottom: 1px solid #1a1a1a; }
+  .card h4 { margin: 6px 0 2px; font-size: 7pt; letter-spacing: 0.03em; text-transform: uppercase; color: #666; }
+  .card ul { margin: 2px 0 0 14px; padding: 0; } .card li { margin: 2px 0; font-size: 9pt; }
+
+  .watch { margin-top: 7px; padding: 4px 8px; background: #f3f3f3; border-left: 3px solid #1a1a1a; }
+  .flag { margin-top: 4px; padding: 4px 8px; background: #fdf1f0; border-left: 3px solid #b3261e; color: #5f1812; font-size: 9pt; }
+  .changes { margin-bottom: 8px; padding: 4px 8px; background: #fff7e0; border-left: 3px solid #c98a00; }
+  .changes ul { margin-top: 1px; }
+  .foot { margin-top: 6px; font-size: 7.5pt; color: #666; }
+
+  /* Cheat sheet: reminders across the top, then the phases in two columns, so it fits one page. */
   .cheat { break-before: page; page-break-before: always; break-after: page; page-break-after: always; }
-  .cheat h1 { font-size: 16pt; margin: 0 0 4px; }
-  .cheat h3 { margin: 8px 0 2px; font-size: 11pt; border-bottom: 1px solid #222; }
-  .cheat ul { margin: 2px 0 0 16px; padding: 0; } .cheat li { margin: 1px 0; font-size: 9pt; }
-  .remind { border: 2px solid #222; border-radius: 6px; padding: 6px 10px; margin: 6px 0 8px; background: #f6f6f6; }
-  .remind h2 { margin: 0 0 4px; font-size: 12pt; }
-  .remind p { margin: 2px 0; font-size: 9.5pt; }
-  .card h3 { margin: 6px 0 2px; font-size: 10.5pt; border-bottom: 1px solid #999; }
-  .card ul { margin: 2px 0 0 16px; padding: 0; } .card li { margin: 1px 0; font-size: 9.5pt; }
-  .card ul.abil { margin: 0; padding: 0; } .card ul.abil li { font-size: 10pt; }
-  .foot { margin-top: 6px; font-size: 8pt; color: #444; }
+  .cheat h1 { font-size: 15pt; margin: 0 0 2px; }
+  .remind { background: #f3f3f3; border-left: 3px solid #1a1a1a; padding: 5px 9px; margin: 4px 0 9px; }
+  .remind h2 { margin: 0 0 2px; font-size: 10.5pt; }
+  .remind td { text-align: left; font-size: 8.5pt; border-bottom-color: #d8d8d8; }
+  .remind tr:last-child td { border-bottom: 0; }
+  .remind td:first-child { width: 29%; font-weight: bold; }
+  .phases { column-count: 2; column-gap: 7mm; }
+  .phase { break-inside: avoid; page-break-inside: avoid; margin-bottom: 7px; }
+  .phase h3 { margin: 0 0 2px; font-size: 10pt; border-bottom: 1px solid #1a1a1a; }
+  .phase ul { margin: 0; padding: 0; list-style: none; }
+  .phase li { margin: 2px 0; font-size: 8.5pt; line-height: 1.25; }
 </style>
 </head>
 <body>
@@ -46,19 +83,28 @@
   <div class="head"><h2>{{UNIT_NAME}}</h2><span>{{POINTS}}</span></div>
   <p class="role">{{ONE_LINE_ROLE}}</p>
 
-  <table>
-    <tr><th>M</th><th>T</th><th>Sv</th><th>Inv</th><th>W</th><th>Ld</th><th>OC</th></tr>
-    <tr><td>{{M}}</td><td>{{T}}</td><td>{{SV}}</td><td>{{INV}}</td><td>{{W}}</td><td>{{LD}}</td><td>{{OC}}</td></tr>
-  </table>
+  <!-- One .model per model type -->
+  <div class="model">
+    <table class="st">
+      <tr><th class="l">Model</th><th>M</th><th>T</th><th>Sv</th><th>Inv</th><th>W</th><th>Ld</th><th>OC</th></tr>
+      <tr><td class="l">{{MODEL}}</td><td>{{M}}</td><td>{{T}}</td><td>{{SV}}</td><td>{{INV}}</td><td>{{W}}</td><td>{{LD}}</td><td>{{OC}}</td></tr>
+    </table>
 
-  <table>
-    <tr><th class="l">Weapon</th><th>Rng</th><th>A</th><th>BS/WS</th><th>S</th><th>AP</th><th>D</th><th class="l">Keywords</th><th class="l">Good vs</th></tr>
-    <tr><td class="l">{{WEAPON}}</td><td>{{RNG}}</td><td>{{A}}</td><td>{{SKILL}}</td><td>{{S}}</td><td>{{AP}}</td><td>{{D}}</td><td class="l">{{KW}}</td><td class="l">{{GOOD_VS}}</td></tr>
-  </table>
+    <table class="wp">
+      <tr><th class="l">Weapon</th><th>Rng</th><th>A</th><th>BS/WS</th><th>S</th><th>AP</th><th>D</th><th class="l">Keywords</th><th class="l">Good vs</th></tr>
+      <tr><td class="l">{{WEAPON}}</td><td>{{RNG}}</td><td>{{A}}</td><td>{{SKILL}}</td><td>{{S}}</td><td>{{AP}}</td><td>{{D}}</td><td class="l">{{KW}}</td><td class="l">{{GOOD_VS}}</td></tr>
+    </table>
 
+    <h4>Model rules</h4>
+    <ul class="abil">
+      <!-- Tags: BEFORE START CMD MOVE SHOOT CHARGE FIGHT REACT ALWAYS ONCE -->
+      <li><span class="tag">{{TAG}}</span>{{MODEL_RULE}}</li>
+    </ul>
+  </div>
+
+  <h3>Unit rules</h3>
   <ul class="abil">
-    <!-- Tags: CMD MOVE SHOOT CHARGE FIGHT REACT ALWAYS ONCE -->
-    <li><span class="tag">{{TAG}}</span>{{PLAIN_LANGUAGE_ABILITY}}</li>
+    <li><span class="tag">{{TAG}}</span>{{UNIT_RULE}}</li>
   </ul>
 
   <div class="watch"><strong>Don't forget:</strong> {{TIMING_TRAP}}</div>

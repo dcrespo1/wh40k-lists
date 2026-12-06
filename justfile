@@ -88,6 +88,13 @@ render json:
     s=$(just slug "{{json}}")
     {{python}} {{scripts}}/build_cards.py "{{json}}" "{{out}}/$s-reference"
 
+# Render the attached view: one card per unit as fielded (needs battle_units in the JSON)
+render-attached json:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    s=$(just slug "{{json}}")
+    {{python}} {{scripts}}/build_cards.py "{{json}}" "{{out}}/$s-attached-reference" --attached
+
 # Re-render every pack JSON in 40k-output/ (after changing the template or builder)
 render-all:
     #!/usr/bin/env bash
