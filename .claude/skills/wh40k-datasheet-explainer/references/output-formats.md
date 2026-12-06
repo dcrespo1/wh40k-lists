@@ -46,13 +46,14 @@ uv run <skill-dir>/scripts/build_cards.py 40k-output/<army-name>.json 40k-output
 ```
 
 This writes `.html` and `.pdf`. Order in the file: Game sequence card →
-Game plan card → Matchups card → cheat sheet (with the Reminders box on top) → unit cards.
+Game plan card → Matchups card → Wound rolls card → Saving throws card →
+cheat sheet (with the Reminders box on top) → unit cards.
 Use `--no-pdf` to skip the PDF.
 
 ```json
 {
   "title": "Dark Angels",
-  "subtitle": "Detachment(s) · points · Warlord",
+  "subtitle": "Detachment(s) · points · disposition · Warlord: Belial",
   "edition": "11th Edition",
   "sequence": [
     {"name": "Pre-game", "items": ["1. Muster armies: choose Force Disposition (this list: Take and Hold)"]},
@@ -73,6 +74,8 @@ Use `--no-pdf` to skip the PDF.
        "they_play": "Unstoppable Force", "tip": "They want kills: screen Ezekiel, ..."}
     ]}]
   },
+  "dice_notes": {"wound": ["Belial — +1 to wound vs CHARACTER units"],
+                 "save": ["Belial — 4+ invulnerable save"]},
   "reminders": [
     {"when": "Start of your Command phase", "items": ["Pick a combat doctrine"]}
   ],
@@ -200,3 +203,17 @@ disposition with `you_play` and `they_play` filled in. Write only each `tip`
 `plan.choice`. For pasted lists, copy the names from the matrix file, never
 from memory. If the user's disposition isn't in the matrix, leave out
 `matchups` and say so.
+
+## Wound rolls and Saving throws cards
+`build_cards.py` draws both from the unit cards: a Strength vs Toughness grid
+for every fixed Strength among the army's weapons, and an armour save vs AP
+grid with the army's own saves marked. Don't retype them. Fill only
+`dice_notes` (`references/dice-rolls.md` section 3); leave it out if no rule
+in the list changes these rolls.
+
+## Warlord
+`parse_datasheet.py` reads the Warlord from the export's army list into
+`_army.warlord`, and the scaffold puts it in the subtitle. If there's none,
+the builder has no Warlord set: say so in the chat reply, and if a rule needs
+one (e.g. a CP ability "if your WARLORD has this"), recommend who and put it
+in a unit card's "flag".

@@ -118,6 +118,11 @@ the chat summary and offer the cards and cheat sheet.
      export lists several dispositions, it opens with a recommended pick.
    - **Matchups card**: for each opponent disposition, the mission you play,
      the mission they play, and one tip for playing into them.
+   - **Wound rolls card** and **Saving throws card**: Strength vs Toughness
+     and armour/AP/invulnerable saves, drawn automatically from the list's own
+     weapons and saves. Fill `dice_notes` with this army's rules that change
+     those rolls (`references/dice-rolls.md`, which also explains the rolls
+     for chat).
    - **Phase cheat sheet**, with the Reminders box at the top. It re-sorts
      every ability and stratagem by when it happens. Players usually forget
      abilities through timing, not misunderstanding, so this is the core output.
