@@ -9,9 +9,125 @@ Usage: uv run build_cards.py army.json out_basename [--no-pdf]
 Writes out_basename.html and out_basename.pdf. Styling comes from
 assets/card-template.html. See references/output-formats.md for the JSON shape.
 """
-import json, sys, os, html
+import json, sys, os, html, re
 E = lambda x: html.escape(str(x))
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+def wound_needed(s, t):
+    """D6 result needed to wound: the Strength vs Toughness comparison."""
+    if s >= 2 * t: return 2
+    if s > t: return 3
+    if s == t: return 4
+    if 2 * s <= t: return 6
+    return 5
+
+
+def plain_int(v):
+    """'8' or '8▲' -> 8; 'D6', 'User', '' -> None (not a fixed number)."""
+    v = str(v).strip().rstrip("▲▼").strip()
+    return int(v) if v.isdigit() else None
+
+
+def weapon_label(name):
+    """'Bolt Rifle - Focused Fire ×10' / 'Bolt Pistol (Librarian)' -> base name."""
+    name = re.sub(r"\s*×\d+.*$", "", name)
+    return re.sub(r"\s*\([^)]*\)\s*$", "", name).strip()
+
+
+def notes_block(items):
+    if not items:
+        return ""
+    return "<h3>This army</h3><ul>" + "".join(f"<li>{E(i)}</li>" for i in items) + "</ul>"
+
+
+T_COLS = range(3, 13)   # T3 (light infantry) to T12 (big tanks and monsters)
+
+
+def wound_card(units, notes):
+    by_s, odd = {}, set()
+    for u in units:
+        for w in u.get("weapons", []):
+            s = plain_int(w[4]) if len(w) > 4 else None
+            if s is None:
+                if len(w) > 4 and str(w[4]).strip() not in ("", "—", "-"):
+                    odd.add(f"{weapon_label(w[0])} (S{w[4]})")
+                continue
+            names = by_s.setdefault(s, [])
+            if weapon_label(w[0]) not in names:
+                names.append(weapon_label(w[0]))
+    h = ["<div class='card dice'><div class='head'><h2>Wound rolls</h2><span>Strength vs Toughness</span></div>",
+         "<p class='role'>Roll a D6 for each hit. Compare the attack's Strength (S) with the "
+         "target's Toughness (T) to see what you need:</p>",
+         "<table class='rule'><tr><th class='l'>Strength vs Toughness</th><th>Need</th></tr>"]
+    for text, n in [("S is at least DOUBLE the T", 2), ("S is HIGHER than T", 3), ("S EQUALS T", 4),
+                    ("S is LOWER than T", 5), ("S is HALF the T or less", 6)]:
+        h.append(f"<tr><td class='l'>{text}</td><td class='w{n}'>{n}+</td></tr>")
+    h.append("</table>")
+    if by_s:
+        h.append("<h3>Your weapons vs each Toughness</h3><table class='grid'><tr><th class='l'>Your weapons</th>"
+                 + "".join(f"<th>T{t}</th>" for t in T_COLS) + "</tr>")
+        for s in sorted(by_s):
+            names = by_s[s]
+            shown = ", ".join(names[:4]) + (f" +{len(names) - 4} more" if len(names) > 4 else "")
+            h.append(f"<tr><td class='l sm'><strong>S{s}</strong> {E(shown)}</td>"
+                     + "".join(f"<td class='w{wound_needed(s, t)}'>{wound_needed(s, t)}+</td>" for t in T_COLS)
+                     + "</tr>")
+        h.append("</table>")
+    if odd:
+        h.append(f"<p class='sm'>Strength not a fixed number (work it out at the table): {E(', '.join(sorted(odd)))}</p>")
+    h.append(notes_block(notes))
+    h.append("<div class='watch'>An unmodified 6 always wounds and an unmodified 1 always fails, whatever the "
+             "numbers say. Rough guide to Toughness: T3–4 most infantry · T5–6 heavy infantry, bikes · "
+             "T7–10 vehicles and monsters · T11+ the biggest tanks and monsters.</div>")
+    h.append("<div class='foot'>Strengths are as printed on your cards; rules that add Strength or modify the "
+             "wound roll aren't applied in the grid.</div></div>")
+    return "".join(h)
+
+
+AP_COLS = [0, -1, -2, -3, -4]
+
+
+def save_card(units, notes):
+    yours = {}
+    for u in units:
+        for r in u.get("stats", []):
+            sv = plain_int(str(r[3]).rstrip("+")) if len(r) > 3 else None
+            if sv:
+                who = yours.setdefault(sv, [])
+                name = re.sub(r"^\d+×\s*", "", r[0])   # "5× Hellblaster Squad" -> "Hellblaster Squad"
+                if name not in who:
+                    who.append(name)
+    h = ["<div class='card dice'><div class='head'><h2>Saving throws</h2><span>Armour, AP and invulnerable saves</span></div>",
+         "<p class='role'>Each successful wound gets a save before it does damage. "
+         "The player being attacked rolls.</p><ol>",
+         "<li><strong>Allocate.</strong> The defender picks which model in the unit takes the attack. "
+         "If a model in the unit has already lost wounds, it must take it.</li>",
+         "<li><strong>Pick one save.</strong> Armour (Sv) or invulnerable, whichever is better after AP. Never both.</li>",
+         "<li><strong>Roll a D6.</strong> Need the save value or higher. A lower Sv number is better. "
+         "An unmodified 1 always fails.</li>",
+         "<li><strong>AP makes armour worse.</strong> AP −2 turns a 3+ save into a 5+. If that pushes it past 6+, "
+         "there's no armour save. AP never affects an invulnerable save.</li>",
+         "<li><strong>Failed?</strong> The model loses wounds equal to the weapon's Damage (D). "
+         "Damage left over when it dies is lost; it doesn't carry to the next model.</li>",
+         "<li><strong>Feel No Pain</strong> (if the model has it): roll for each wound lost; on its value or higher, ignore it.</li>",
+         "</ol><h3>Armour save after AP</h3><table class='grid'><tr><th class='l'>Save</th>"
+         + "".join(f"<th>AP {str(ap).replace('-', '−')}</th>" for ap in AP_COLS) + "</tr>"]
+    for sv in range(2, 7):
+        tag = f" <span class='sm'>← {E(', '.join(yours[sv][:3]))}{' …' if len(yours[sv]) > 3 else ''}</span>" if sv in yours else ""
+        cells = ""
+        for ap in AP_COLS:
+            need = sv - ap
+            cells += f"<td class='w{need}'>{need}+</td>" if need <= 6 else "<td class='w7'>none</td>"
+        h.append(f"<tr><td class='l'><strong>{sv}+</strong>{tag}</td>{cells}</tr>")
+    h.append("</table>")
+    h.append(notes_block(notes))
+    h.append("<div class='watch'><strong>Cover isn't a save in 11th Edition:</strong> attacks against a unit in "
+             "cover get −1 BS (worse to hit). <strong>Mortal wounds</strong> skip saves entirely, invulnerable "
+             "included; Feel No Pain still works.</div>")
+    h.append("<div class='foot'>Allocation and damage steps follow the 10th Edition core rules; if the 11th "
+             "Edition Core Rules or a sheet says otherwise, they win.</div></div>")
+    return "".join(h)
+
 
 def main():
     src, base = sys.argv[1], sys.argv[2]
@@ -66,6 +182,13 @@ def main():
                       f"<td class='l'>{E(r['they_play'])}</td><td class='l sm'>{E(r['tip'])}</td></tr>")
             out.append(f"<table>{t}</table>")
         out.append("<div class='foot'>Each player plays the mission from their own disposition's row. Mission names from the 11th Edition disposition matrix; scoring is on the mission card.</div></div>")
+
+    # 2c/2d. Wound roll and saving throw cards (references/dice-rolls.md),
+    # built from the numbers already on the unit cards.
+    if d.get("units"):
+        notes = d.get("dice_notes", {})
+        out.append(wound_card(d["units"], notes.get("wound", [])))
+        out.append(save_card(d["units"], notes.get("save", [])))
 
     # 3. Cheat sheet, with reminders boxed at the top
     if d.get("phases") or d.get("reminders"):

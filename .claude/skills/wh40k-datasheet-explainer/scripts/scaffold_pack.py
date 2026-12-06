@@ -52,7 +52,10 @@ def scaffold_plan(army):
 def card_stats(part):
     rows = []
     for m in part["models"]:
-        other = f"FNP {m['FNP']}" if m.get("FNP") else ""
+        bits = [f"FNP {m['FNP']}"] if m.get("FNP") else []
+        # "▲ Honour of the Company (modifier already…)" -> "▲ Honour of the Company"
+        bits += [n.split(" (modifier")[0] for n in m.get("notes", [])]
+        other = "; ".join(bits)
         rows.append([m["name"]] + [m.get(k, "—") for k in STAT_ORDER] + [other])
     return rows
 
@@ -110,7 +113,8 @@ def main():
         "title": army.get("name", ""),
         "subtitle": " · ".join(x for x in [" + ".join(army.get("detachments", [])),
                                            army.get("points", ""),
-                                           army.get("disposition", "")] if x),
+                                           army.get("disposition", ""),
+                                           f"Warlord: {army['warlord']}" if army.get("warlord") else ""] if x),
         "edition": "11th Edition",
         "sequence": "TODO from references/game-sequence.md",
         "plan": scaffold_plan(army),

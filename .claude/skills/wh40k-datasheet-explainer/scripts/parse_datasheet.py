@@ -107,6 +107,14 @@ def parse(path):
             army["disposition"] = disp[0]
             army["disposition_options"] = [d.strip() for d in disp[0].split(" or ")]
 
+    # Warlord: the army list prints a bare "Warlord" line under that unit's
+    # "Name  pts" line. No such line means none is set in the builder.
+    roster = lines[stop:lines.index("DATASHEETS")] if "DATASHEETS" in lines else []
+    for i, ln in enumerate(roster[1:], 1):
+        if ln == "Warlord":
+            army["warlord"] = re.sub(r"\s+\d+$", "", roster[i - 1]).strip()
+            break
+
     try:
         start = lines.index("DATASHEETS") + 1
     except ValueError:
@@ -153,6 +161,12 @@ def parse(path):
             continue
 
         if section == "stats" and stat_cols:
+            if ln.startswith(("▲", "▼")) and part["models"]:
+                # Footnote naming the source of an already-applied stat modifier
+                # (e.g. "▲ Honour of the Company" under an OC 3▲ row).
+                part["models"][-1].setdefault("notes", []).append(
+                    f"{ln} (modifier already applied to marked value)")
+                continue
             toks = ln.split()
             vals = toks[-len(stat_cols):]
             name = " ".join(toks[:-len(stat_cols)])
